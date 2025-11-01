@@ -24,10 +24,11 @@ class RealtimeDialogClient:
         print(f"url: {self.config['base_url']}, headers: {self.config['headers']}")
         self.ws = await websockets.connect(
             self.config['base_url'],
-            extra_headers=self.config['headers'],
+            additional_headers=self.config['headers'],
             ping_interval=None
         )
-        self.logid = self.ws.response_headers.get("X-Tt-Logid")
+        # In websockets 15.0+, response headers are accessed via response.headers
+        self.logid = self.ws.response.headers.get("X-Tt-Logid") if hasattr(self.ws, 'response') and self.ws.response else None
         print(f"dialog server response logid: {self.logid}")
 
         # StartConnection request
@@ -49,6 +50,7 @@ class RealtimeDialogClient:
         if self.output_audio_format == "pcm_s16le":
             config.start_session_req["tts"]["audio_config"]["format"] = "pcm_s16le"
         request_params = config.start_session_req
+        print(f"StartSession request params: {json.dumps(request_params, ensure_ascii=False, indent=2)}")
         payload_bytes = str.encode(json.dumps(request_params))
         payload_bytes = gzip.compress(payload_bytes)
         start_session_request = bytearray(protocol.generate_header())
